@@ -3,19 +3,37 @@
   function get(){try{return JSON.parse(localStorage.getItem(KEY))||[]}catch(e){return[]}}
   function save(c){localStorage.setItem(KEY,JSON.stringify(c));badge()}
   function count(){return get().reduce(function(a,i){return a+i.qty},0)}
-  function badge(){document.querySelectorAll('[data-cart-count]').forEach(function(e){e.textContent=count()})}
+  function badge(){var n=count();document.querySelectorAll('[data-cart-count]').forEach(function(e){e.textContent=n;if(e.classList.contains('badge'))e.classList.toggle('zero',n===0)})}
   function toast(msg){var t=document.getElementById('toast');if(!t)return;t.textContent=msg;t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(function(){t.classList.remove('show')},2200)}
   window.NatanCart={get:get,save:save,toast:toast,badge:badge};
   badge();
   // mobile menu
   var d=document.getElementById('drawer');
-  document.querySelectorAll('[data-open-menu]').forEach(function(b){b.addEventListener('click',function(){d.classList.add('open')})});
-  document.querySelectorAll('[data-close-menu]').forEach(function(b){b.addEventListener('click',function(){d.classList.remove('open')})});
-  d&&d.querySelectorAll('a').forEach(function(a){a.addEventListener('click',function(){d.classList.remove('open')})});
+  function openMenu(){if(!d)return;d.classList.add('open');d.setAttribute('aria-hidden','false');document.body.classList.add('menu-open')}
+  function closeMenu(){if(!d)return;d.classList.remove('open');d.setAttribute('aria-hidden','true');document.body.classList.remove('menu-open')}
+  document.querySelectorAll('[data-open-menu]').forEach(function(b){b.addEventListener('click',openMenu)});
+  document.querySelectorAll('[data-close-menu]').forEach(function(b){b.addEventListener('click',closeMenu)});
+  d&&d.querySelectorAll('a').forEach(function(a){a.addEventListener('click',closeMenu)});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape')closeMenu()});
+  // bottom tab bar: highlight where you are
+  (function(){var p=location.pathname,t='';
+    if(/\/products\//.test(p)||/shop\.html$/.test(p))t='shop';
+    else if(/give\.html$/.test(p))t='give';
+    else if(/cart\.html$/.test(p))t='cart';
+    else if(/(index\.html|\/)$/.test(p)&&!/products\//.test(p))t='index';
+    document.querySelectorAll('.tabbar a').forEach(function(a){if(a.dataset.tab===t){a.classList.add('on');a.setAttribute('aria-current','page')}});
+  })();
   // forms (preview only)
   document.querySelectorAll('form[data-preview]').forEach(function(f){f.addEventListener('submit',function(e){e.preventDefault();var o=f.parentNode.querySelector('.ok')||f.querySelector('.ok');if(o)o.style.display='block';f.reset()})});
   // gallery
   document.querySelectorAll('.thumbs button').forEach(function(b){b.addEventListener('click',function(){var m=document.getElementById('mainimg');m.src=b.dataset.src;m.style.objectPosition=b.dataset.pos||'center';document.querySelectorAll('.thumbs button').forEach(function(x){x.classList.remove('on')});b.classList.add('on')})});
+  // sticky buy bar (phones): shows only while the main button is off-screen
+  var sb=document.querySelector('.stickybuy');
+  if(sb){
+    var sbtn=sb.querySelector('[data-sticky-add]');var main=document.getElementById('addtocart');
+    if(sbtn&&main)sbtn.addEventListener('click',function(){main.click()});
+    if(main&&'IntersectionObserver' in window){new IntersectionObserver(function(en){sb.classList.toggle('hide',en[0].isIntersecting)},{threshold:.6}).observe(main)}
+  }
   // add to cart
   var add=document.getElementById('addtocart');
   if(add){add.addEventListener('click',function(){
@@ -34,6 +52,7 @@
     document.querySelectorAll('.chip').forEach(function(b){b.addEventListener('click',function(){cat=b.dataset.cat;document.querySelectorAll('.chip').forEach(function(x){x.classList.remove('on')});b.classList.add('on');run()})});
     if(s)s.addEventListener('input',function(){q=s.value.toLowerCase();run()});
     run();
+    if(location.hash==='#search'&&s){setTimeout(function(){s.focus()},50)}
   }
   // cart page
   var box=document.getElementById('cartbox');
